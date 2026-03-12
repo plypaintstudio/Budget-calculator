@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Interior Budget Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+/* ─── TOKENS ─── */
+:root {
+  --gold:#c9a84c; --gold-l:#e8c96a; --gold-d:#a07830;
+  --gold-dim:rgba(201,168,76,.15); --gold-dim2:rgba(201,168,76,.08);
+  --bg:#0b0b14; --bg2:#11111e; --bg3:#181828; --bg4:#1e1e30;
+  --border:#252538; --border2:#2e2e48;
+  --text:#e8e4d8; --text2:#a8a09a; --text3:#5a5470;
+  --red:#e05555; --green:#4caf82;
+  --radius:10px; --radius-sm:6px;
+  --shadow:0 8px 32px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+h1,h2,h3,h4{font-family:'Cormorant Garamond',serif}
+input,button,select{font-family:'Outfit',sans-serif}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+/* ─── SCREENS ─── */
+.screen{display:none;animation:fadeIn .22s ease}
+.screen.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ─── GLOBAL BUTTONS ─── */
+.btn{display:inline-flex;align-items:center;gap:7px;border:none;border-radius:var(--radius-sm);padding:10px 20px;font-size:12px;font-weight:600;letter-spacing:.8px;cursor:pointer;transition:all .18s}
+.btn-gold{background:linear-gradient(135deg,var(--gold),var(--gold-l));color:#1a1206}
+.btn-gold:hover{opacity:.88;transform:translateY(-1px);box-shadow:0 4px 18px rgba(201,168,76,.35)}
+.btn-outline{background:transparent;border:1px solid var(--border2);color:var(--text2)}
+.btn-outline:hover{border-color:var(--gold);color:var(--gold)}
+.btn-danger{background:transparent;border:1px solid transparent;color:var(--text3)}
+.btn-danger:hover{color:var(--red);border-color:var(--red)}
+.btn-sm{padding:7px 14px;font-size:11px}
+.btn-icon{padding:7px;border-radius:var(--radius-sm);background:transparent;border:1px solid var(--border);color:var(--text2);cursor:pointer;transition:all .18s;display:inline-flex;align-items:center;justify-content:center}
+.btn-icon:hover{border-color:var(--gold);color:var(--gold)}
+
+/* ═══════════════════════════════════════
+   DASHBOARD
+═══════════════════════════════════════ */
+#dash {
+  min-height:100vh;
+  background:var(--bg);
+}
+#dash-top {
+  background:linear-gradient(135deg,var(--bg3) 0%,var(--bg2) 100%);
+  border-bottom:1px solid var(--border2);
+  padding:0 48px;
+  display:flex; align-items:stretch; justify-content:space-between;
+  position:sticky;top:0;z-index:50;
+}
+.dash-logo {
+  display:flex;flex-direction:column;justify-content:center;
+  padding:18px 0;
+  border-right:1px solid var(--border);
+  padding-right:32px; margin-right:32px;
+}
+.dash-logo .name {font-size:22px;color:var(--gold);letter-spacing:2px;line-height:1}
+.dash-logo .tag {font-size:9px;letter-spacing:4px;color:var(--text3);text-transform:uppercase;margin-top:4px}
+.dash-stats {display:flex;gap:0;flex:1}
+.stat-pill {
+  display:flex;flex-direction:column;justify-content:center;
+  padding:0 28px;border-right:1px solid var(--border);
+}
+.stat-pill .sv {font-family:'Cormorant Garamond',serif;font-size:22px;color:var(--text);font-weight:600}
+.stat-pill .sl {font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:2px;margin-top:2px}
+.dash-actions {display:flex;align-items:center;gap:10px;padding-left:28px}
+
+/* Search bar */
+.search-wrap {
+  padding:20px 48px 0;
+  display:flex;gap:12px;align-items:center;
+}
+.search-input-wrap {position:relative;flex:1;max-width:380px}
+.search-input-wrap svg {position:absolute;left:12px;top:50%;transform:translateY(-50%);opacity:.4;pointer-events:none}
+#dash-search {
+  width:100%;background:var(--bg3);border:1px solid var(--border2);
+  border-radius:var(--radius-sm);padding:9px 12px 9px 36px;
+  color:var(--text);font-size:13px;outline:none;transition:border-color .2s;
+}
+#dash-search:focus{border-color:var(--gold)}
+.sort-select {
+  background:var(--bg3);border:1px solid var(--border2);
+  border-radius:var(--radius-sm);padding:9px 12px;
+  color:var(--text2);font-size:12px;outline:none;cursor:pointer;
+}
+
+/* Client grid */
+#clients-grid {
+  padding:24px 48px 48px;
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px;
+}
+.client-card {
+  background:var(--bg3);border:1px solid var(--border);
+  border-radius:var(--radius);padding:22px;
+  cursor:pointer;transition:all .2s;position:relative;overflow:hidden;
+}
+.client-card::before {
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,var(--gold),var(--gold-l));
+  transform:scaleX(0);transform-origin:left;transition:transform .25s;
+}
+.client-card:hover{border-color:var(--border2);transform:translateY(-3px);box-shadow:var(--shadow)}
+.client-card:hover::before{transform:scaleX(1)}
+.cc-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px}
+.cc-avatar {
+  width:42px;height:42px;border-radius:50%;
+  background:linear-gradient(135deg,var(--gold-dim),var(--gold-dim2));
+  border:1px solid rgba(201,168,76,.3);
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Cormorant Garamond',serif;font-size:18px;color:var(--gold);font-weight:600;
+}
+.cc-menu{display:flex;gap:4px}
+.cc-name{font-family:'Cormorant Garamond',serif;font-size:20px;color:var(--text);margin-bottom:2px}
+.cc-apt{font-size:11px;color:var(--text2);margin-bottom:16px}
+.cc-footer{display:flex;justify-content:space-between;align-items:flex-end;border-top:1px solid var(--border);padding-top:14px;margin-top:4px}
+.cc-total{font-family:'Cormorant Garamond',serif;font-size:24px;color:var(--gold);font-weight:600}
+.cc-total-label{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:2px}
+.cc-date{font-size:10px;color:var(--text3)}
+.cc-cats{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:14px}
+.cc-cat-tag{background:var(--gold-dim2);border:1px solid rgba(201,168,76,.15);border-radius:20px;padding:2px 8px;font-size:9px;color:var(--text2)}
+.empty-state{
+  grid-column:1/-1;text-align:center;
+  padding:80px 24px;
+}
+.empty-icon{font-size:48px;margin-bottom:16px;opacity:.3}
+.empty-state h3{font-size:24px;color:var(--text);margin-bottom:8px}
+.empty-state p{color:var(--text2);font-size:13px;line-height:1.7}
+
+/* ═══════════════════════════════════════
+   MODAL
+═══════════════════════════════════════ */
+.modal-overlay {
+  display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);
+  z-index:200;align-items:center;justify-content:center;backdrop-filter:blur(4px);
+}
+.modal-overlay.open{display:flex}
+.modal {
+  background:var(--bg3);border:1px solid var(--border2);
+  border-radius:var(--radius);padding:32px;width:100%;max-width:500px;
+  animation:fadeIn .2s ease;
+}
+.modal h2{font-size:22px;color:var(--gold);margin-bottom:6px}
+.modal p{font-size:12px;color:var(--text2);margin-bottom:22px}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:24px}
+.mfield{margin-bottom:14px}
+.mfield label{display:block;font-size:10px;color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:5px}
+.mfield input{width:100%;background:var(--bg);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:10px 12px;color:var(--text);font-size:13px;outline:none;transition:border-color .2s}
+.mfield input:focus{border-color:var(--gold)}
+.mrow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+/* ═══════════════════════════════════════
+   CALCULATOR
+═══════════════════════════════════════ */
+#calc{min-height:100vh;display:flex;flex-direction:column}
+#calc-header {
+  background:var(--bg2);border-bottom:1px solid var(--border2);
+  padding:12px 28px;display:flex;align-items:center;
+  justify-content:space-between;gap:16px;
+  position:sticky;top:0;z-index:100;
+}
+.ch-back{display:flex;align-items:center;gap:14px}
+.ch-back .back-btn{background:none;border:1px solid var(--border);color:var(--text2);border-radius:var(--radius-sm);padding:8px 13px;cursor:pointer;font-size:11px;display:flex;align-items:center;gap:6px;transition:all .2s;font-family:'Outfit',sans-serif}
+.ch-back .back-btn:hover{border-color:var(--gold);color:var(--gold)}
+.ch-info .ch-name{font-family:'Cormorant Garamond',serif;font-size:20px;color:var(--text)}
+.ch-info .ch-sub{font-size:10px;color:var(--text3);letter-spacing:1.5px}
+.ch-center{display:flex;align-items:center;gap:8px}
+.save-indicator{font-size:10px;color:var(--text3);display:flex;align-items:center;gap:5px}
+.save-dot{width:6px;height:6px;border-radius:50%;background:var(--green)}
+.ch-right{display:flex;align-items:center;gap:12px}
+.ch-total-box{text-align:right}
+.ch-total-box .tl{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:2px}
+.ch-total-box .tv{font-family:'Cormorant Garamond',serif;font-size:22px;color:var(--gold);font-weight:600}
+
+/* Sidebar + Main layout */
+#calc-body{display:flex;flex:1;min-height:0}
+#sidebar{
+  width:240px;min-width:240px;background:var(--bg2);
+  border-right:1px solid var(--border);
+  overflow-y:auto;padding:12px 8px;
+  display:flex;flex-direction:column;gap:2px;
+}
+.sb-section-label{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:2px;padding:10px 10px 6px;margin-top:6px}
+.sb-btn{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:9px 12px;border-radius:var(--radius-sm);
+  background:none;border:none;color:var(--text2);cursor:pointer;
+  font-size:12px;font-family:'Outfit',sans-serif;
+  text-align:left;width:100%;transition:all .18s;gap:8px;
+}
+.sb-btn:hover{background:var(--bg4);color:var(--text)}
+.sb-btn.active{background:var(--gold-dim);color:var(--gold);font-weight:600}
+.sb-btn .sb-icon{font-size:14px;flex-shrink:0}
+.sb-btn .sb-label{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-btn .sb-badge{
+  font-size:9px;background:var(--gold);color:#1a1206;
+  border-radius:10px;padding:1px 6px;font-weight:700;flex-shrink:0;
+  display:none;
+}
+.sb-btn.has-data .sb-badge{display:block}
+.sb-divider{height:1px;background:var(--border);margin:8px 4px}
+
+/* Main content */
+#main-content{flex:1;overflow-y:auto;padding:28px 36px;max-width:960px}
+
+/* Info tab */
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.info-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:24px}
+.info-card h3{font-size:11px;color:var(--gold);letter-spacing:2px;text-transform:uppercase;margin-bottom:18px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+.fi{margin-bottom:14px}
+.fi label{display:block;font-size:10px;color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:5px}
+.fi input{
+  width:100%;background:var(--bg);border:1px solid var(--border2);
+  border-radius:var(--radius-sm);padding:9px 12px;
+  color:var(--text);font-size:13px;outline:none;transition:border-color .2s;
+  color-scheme:dark;
+}
+.fi input:focus{border-color:var(--gold)}
+
+/* Category tab */
+.cat-title-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.cat-title-row h2{font-size:22px;color:var(--text)}
+.cat-subtotal{background:var(--gold-dim);border:1px solid rgba(201,168,76,.3);border-radius:var(--radius-sm);padding:7px 16px;font-size:14px;font-weight:600;color:var(--gold)}
+
+.tbl-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.tbl-card table{width:100%;border-collapse:collapse}
+.tbl-card thead{background:var(--bg)}
+.tbl-card th{padding:10px 10px;font-size:9px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:1px;text-align:left}
+.tbl-card td{padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:middle}
+.tbl-card tbody tr:last-child td{border-bottom:none}
+.tbl-card tbody tr:hover td{background:var(--bg4)}
+.ti{
+  background:transparent;border:none;
+  border-bottom:1px solid transparent;
+  color:var(--text);font-size:12px;
+  outline:none;width:100%;padding:3px 2px;
+  transition:border-color .18s;font-family:'Outfit',sans-serif;
+}
+.ti:focus{border-bottom-color:var(--gold)}
+.ti.num{text-align:center;color:var(--gold-l)}
+.ti.desc{color:var(--text)}
+.ti::placeholder{color:var(--text3)}
+.area-cell{text-align:center;font-size:11px;color:var(--text2);background:var(--bg4)!important}
+.amt-cell{text-align:right;font-size:12px;font-weight:600;color:var(--gold);white-space:nowrap}
+.del-cell{text-align:center;width:32px}
+.del-row-btn{background:none;border:none;color:var(--text3);cursor:pointer;font-size:14px;padding:2px 5px;border-radius:3px;transition:all .15s}
+.del-row-btn:hover{color:var(--red);background:rgba(224,85,85,.1)}
+.tbl-footer{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:12px 14px;background:var(--bg);
+}
+.add-row-btn{
+  background:var(--gold-dim2);border:1px dashed rgba(201,168,76,.35);
+  color:var(--gold);border-radius:var(--radius-sm);
+  padding:7px 16px;cursor:pointer;
+  font-size:11px;font-weight:600;font-family:'Outfit',sans-serif;
+  transition:all .18s;
+}
+.add-row-btn:hover{background:var(--gold-dim);border-style:solid}
+.tbl-cat-total{font-size:13px;font-weight:600;color:var(--gold)}
+
+/* Summary */
+.summary-wrap{}
+.summary-header{margin-bottom:20px}
+.summary-header h2{font-size:22px;color:var(--text);margin-bottom:4px}
+.summary-header p{font-size:12px;color:var(--text2)}
+.summary-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:20px}
+.sum-row{
+  display:grid;grid-template-columns:1fr 120px 140px;
+  padding:12px 18px;border-bottom:1px solid var(--border);
+  align-items:center;cursor:pointer;transition:background .15s;
+}
+.sum-row:last-child{border-bottom:none}
+.sum-row:hover{background:var(--bg4)}
+.sum-row.header-row{background:var(--bg);cursor:default;font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;font-weight:600}
+.sum-row.header-row:hover{background:var(--bg)}
+.sum-row.grand-row{background:linear-gradient(90deg,var(--gold-dim),var(--gold-dim2));cursor:default;border-top:1px solid rgba(201,168,76,.25)}
+.sum-row.grand-row:hover{background:linear-gradient(90deg,var(--gold-dim),var(--gold-dim2))}
+.sum-row.grand-row .sr-name{font-family:'Cormorant Garamond',serif;font-size:16px;color:var(--gold);font-weight:600}
+.sum-row.grand-row .sr-amt{font-family:'Cormorant Garamond',serif;font-size:18px;color:var(--gold);font-weight:700;text-align:right}
+.sr-name{font-size:13px;color:var(--text)}
+.sr-count{font-size:11px;color:var(--text3)}
+.sr-amt{font-size:13px;font-weight:600;color:var(--gold);text-align:right}
+.empty-summary{text-align:center;padding:48px 24px;color:var(--text2)}
+.empty-summary h3{font-size:18px;color:var(--text3);margin-bottom:6px}
+
+/* toast */
+#toast{
+  position:fixed;bottom:28px;right:28px;z-index:999;
+  background:var(--bg4);border:1px solid var(--border2);
+  border-radius:var(--radius-sm);padding:12px 20px;
+  font-size:12px;color:var(--text);
+  transform:translateY(20px);opacity:0;pointer-events:none;
+  transition:all .25s;box-shadow:var(--shadow);
+  display:flex;align-items:center;gap:8px;
+}
+#toast.show{transform:none;opacity:1}
+</style>
+</head>
+<body>
+
+<!-- ═══ DASHBOARD ═══ -->
+<div id="screen-dash" class="screen active">
+  <div id="dash">
+    <div id="dash-top">
+      <div class="dash-logo">
+        <div class="name">INTERIOR BUDGET</div>
+        <div class="tag">Professional Planner</div>
+      </div>
+      <div class="dash-stats">
+        <div class="stat-pill">
+          <div class="sv" id="stat-clients">0</div>
+          <div class="sl">Clients</div>
+        </div>
+        <div class="stat-pill">
+          <div class="sv" id="stat-total">₹0</div>
+          <div class="sl">Total Value</div>
+        </div>
+        <div class="stat-pill">
+          <div class="sv" id="stat-active">0</div>
+          <div class="sl">Active This Month</div>
+        </div>
+      </div>
+      <div class="dash-actions">
+        <button class="btn btn-outline btn-sm" onclick="exportAll()">⬆ Export</button>
+        <label class="btn btn-outline btn-sm" style="cursor:pointer">⬇ Import<input type="file" accept=".json" onchange="importAll(event)" style="display:none"/></label>
+        <button class="btn btn-gold" onclick="openNewClientModal()">＋ New Client</button>
+      </div>
+    </div>
+
+    <div class="search-wrap">
+      <div class="search-input-wrap">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" id="dash-search" placeholder="Search clients, apartments…" oninput="renderDash()"/>
+      </div>
+      <select class="sort-select" id="sort-select" onchange="renderDash()">
+        <option value="date-desc">Newest First</option>
+        <option value="date-asc">Oldest First</option>
+        <option value="name-asc">Name A–Z</option>
+        <option value="total-desc">Highest Value</option>
+      </select>
+    </div>
+
+    <div id="clients-grid"></div>
+  </div>
+</div>
+
+<!-- ═══ CALCULATOR ═══ -->
+<div id="screen-calc" class="screen">
+  <div id="calc-header">
+    <div class="ch-back">
+      <button class="back-btn" onclick="goToDash()">← Dashboard</button>
+      <div class="ch-info">
+        <div class="ch-name" id="ch-name">—</div>
+        <div class="ch-sub" id="ch-sub">—</div>
+      </div>
+    </div>
+    <div class="ch-center">
+      <div class="save-indicator"><div class="save-dot"></div><span id="save-text">Saved</span></div>
+    </div>
+    <div class="ch-right">
+      <div class="ch-total-box">
+        <div class="tl">Grand Total</div>
+        <div class="tv" id="ch-total">₹0.00</div>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="saveNow()">💾 Save</button>
+      <button class="btn btn-gold btn-sm" onclick="downloadPDF()">⬇ PDF</button>
+    </div>
+  </div>
+
+  <div id="calc-body">
+    <div id="sidebar"></div>
+    <div id="main-content"></div>
+  </div>
+</div>
+
+<!-- ═══ NEW CLIENT MODAL ═══ -->
+<div class="modal-overlay" id="modal-new">
+  <div class="modal">
+    <h2>New Client</h2>
+    <p>Enter basic details to create a new budget. You can edit everything later.</p>
+    <div class="mrow">
+      <div class="mfield"><label>Client Name *</label><input id="m-clientName" placeholder="e.g. Ramesh Kumar" autofocus/></div>
+      <div class="mfield"><label>Client Phone</label><input id="m-clientPhone" placeholder="+91 99999 00000"/></div>
+    </div>
+    <div class="mrow">
+      <div class="mfield"><label>Apartment Name *</label><input id="m-apartment" placeholder="e.g. Prestige Lakeside"/></div>
+      <div class="mfield"><label>Flat Number</label><input id="m-flat" placeholder="e.g. B-304"/></div>
+    </div>
+    <div class="mfield"><label>Date</label><input type="date" id="m-date"/></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-gold" onclick="createClient()">Create Client →</button>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE CONFIRM MODAL -->
+<div class="modal-overlay" id="modal-del">
+  <div class="modal">
+    <h2>Delete Client?</h2>
+    <p>This will permanently delete <strong id="del-name"></strong> and all their budget data. This cannot be undone.</p>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeDelModal()">Cancel</button>
+      <button class="btn btn-gold" style="background:var(--red);color:#fff" onclick="confirmDelete()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// CONSTANTS
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+const CATS = [
+  {id:"false_ceiling",    label:"False Ceiling",               unit:"sqft", icon:"◻"},
+  {id:"tv_unit",          label:"TV Unit",                     unit:"sqft", icon:"📺"},
+  {id:"kitchen_cupboards",label:"Kitchen Cupboards",           unit:"sqft", icon:"🍳"},
+  {id:"bedroom_wardrobes",label:"Bedroom Wardrobes",           unit:"sqft", icon:"🚪"},
+  {id:"dressing_table",   label:"Dressing Table",              unit:"sqft", icon:"🪞"},
+  {id:"study_table",      label:"Study Table",                 unit:"sqft", icon:"📚"},
+  {id:"crockery_unit",    label:"Crockery Unit",               unit:"sqft", icon:"🍽"},
+  {id:"partitions",       label:"Partitions",                  unit:"sqft", icon:"▪"},
+  {id:"archs",            label:"Archs",                       unit:"nos",  icon:"⌢"},
+  {id:"shoe_rack",        label:"Shoe Rack",                   unit:"sqft", icon:"👟"},
+  {id:"electrical",       label:"Electrical incl. Wiring",    unit:"lump", icon:"⚡"},
+  {id:"utility_cupboards",label:"Utility Cupboards",           unit:"sqft", icon:"🗄"},
+  {id:"bathroom_mirror",  label:"Bathroom Mirror Cupboards",   unit:"nos",  icon:"🪟"},
+  {id:"paint_before",     label:"Paint – Before Gruha Pravesh",unit:"sqft", icon:"🖌"},
+  {id:"paint_after",      label:"Paint – After Gruha Pravesh", unit:"sqft", icon:"🎨"},
+  {id:"bedroom_texture",  label:"Bedroom Wall Textures",       unit:"sqft", icon:"🌿"},
+  {id:"sofa_back_texture",label:"Sofa Back Wall Texture",      unit:"sqft", icon:"🛋"},
+  {id:"balcony_texture",  label:"Balcony Wall Texture",        unit:"sqft", icon:"🌅"},
+  {id:"dining_texture",   label:"Dining Area Wall Texture",    unit:"sqft", icon:"🍴"},
+  {id:"additional",       label:"Additional Requirements",     unit:"lump", icon:"➕"},
+];
+const KEY = "ibp_v3";
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// STATE
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+let clients = [];
+let cid = null;   // current client id
+let atab = "info"; // active tab
+let delId = null;
+let saveTimer = null;
+
+function load() { try { clients = JSON.parse(localStorage.getItem(KEY)) || []; } catch { clients = []; } }
+function save() { localStorage.setItem(KEY, JSON.stringify(clients)); }
+function gc() { return clients.find(c=>c.id===cid); }
+
+function uid() { return "c_"+(Date.now()).toString(36)+"_"+Math.random().toString(36).slice(2,6); }
+function ruid() { return "r_"+Math.random().toString(36).slice(2,9); }
+
+function newRow() { return {id:ruid(), desc:"", w:"", h:"", qty:"1", rate:""}; }
+function newItems() {
+  const o={};
+  CATS.forEach(c=>{ o[c.id]=[newRow()]; });
+  return o;
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// CALCULATIONS
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function calcRow(row, unit) {
+  const q=parseFloat(row.qty)||0, r=parseFloat(row.rate)||0;
+  if(unit==="lump"||unit==="nos") return q*r;
+  return (parseFloat(row.w)||0)*(parseFloat(row.h)||0)*q*r;
+}
+function catTotal(c, catId) {
+  const cat=CATS.find(x=>x.id===catId);
+  return (c.items[catId]||[]).reduce((s,r)=>s+calcRow(r,cat.unit),0);
+}
+function grandTotal(c) { return CATS.reduce((s,cat)=>s+catTotal(c,cat.id),0); }
+function fmt(n) { return "₹"+Number(n.toFixed(2)).toLocaleString("en-IN",{minimumFractionDigits:2}); }
+function fmtShort(n) {
+  if(n>=10000000) return "₹"+(n/10000000).toFixed(1)+"Cr";
+  if(n>=100000) return "₹"+(n/100000).toFixed(1)+"L";
+  if(n>=1000) return "₹"+(n/1000).toFixed(0)+"K";
+  return fmt(n);
+}
+function rowFilled(row) { return (row.desc&&row.desc.trim()!="") || parseFloat(row.rate)>0; }
+function catActive(c, catId) { return (c.items[catId]||[]).some(rowFilled); }
+function initials(name) { return (name||"?").split(" ").map(w=>w[0]).slice(0,2).join("").toUpperCase(); }
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// DASHBOARD
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function showScreen(id) {
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+
+function renderDash() {
+  const q = (document.getElementById("dash-search").value||"").toLowerCase();
+  const sort = document.getElementById("sort-select").value;
+  let list = clients.filter(c=>{
+    if(!q) return true;
+    return (c.info.clientName||"").toLowerCase().includes(q)
+      || (c.info.apartment||"").toLowerCase().includes(q)
+      || (c.info.flat||"").toLowerCase().includes(q);
+  });
+  list.sort((a,b)=>{
+    if(sort==="name-asc") return (a.info.clientName||"").localeCompare(b.info.clientName||"");
+    if(sort==="total-desc") return grandTotal(b)-grandTotal(a);
+    if(sort==="date-asc") return a.created.localeCompare(b.created);
+    return b.created.localeCompare(a.created); // date-desc
+  });
+
+  // Stats
+  const total = clients.reduce((s,c)=>s+grandTotal(c),0);
+  const thisMonth = new Date().toISOString().slice(0,7);
+  const active = clients.filter(c=>c.created.startsWith(thisMonth)).length;
+  document.getElementById("stat-clients").textContent = clients.length;
+  document.getElementById("stat-total").textContent = fmtShort(total);
+  document.getElementById("stat-active").textContent = active;
+
+  const grid = document.getElementById("clients-grid");
+  if(!list.length) {
+    grid.innerHTML = `<div class="empty-state">
+      <div class="empty-icon">🏠</div>
+      ${q ? `<h3>No results for "${esc(q)}"</h3><p>Try a different search term</p>`
+           : `<h3>No clients yet</h3><p>Click <b>+ New Client</b> to create your first budget estimate</p>`}
+    </div>`;
+    return;
+  }
+  grid.innerHTML = list.map(c=>{
+    const gt = grandTotal(c);
+    const name = c.info.clientName||"Unnamed Client";
+    const apt = [c.info.apartment, c.info.flat].filter(Boolean).join(" · ")||"No property info";
+    const date = c.info.date ? new Date(c.info.date).toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}) : "";
+    const activeCats = CATS.filter(cat=>catActive(c,cat.id));
+    const tags = activeCats.slice(0,4).map(cat=>`<span class="cc-cat-tag">${cat.icon} ${cat.label}</span>`).join("");
+    const more = activeCats.length>4 ? `<span class="cc-cat-tag">+${activeCats.length-4} more</span>` : "";
+    return `<div class="client-card" onclick="openClient('${c.id}')">
+      <div class="cc-top">
+        <div class="cc-avatar">${esc(initials(name))}</div>
+        <div class="cc-menu">
+          <button class="btn-icon" title="Download PDF" onclick="event.stopPropagation();quickPDF('${c.id}')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          </button>
+          <button class="btn-icon" title="Delete" onclick="event.stopPropagation();askDelete('${c.id}','${esc(name)}')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="cc-name">${esc(name)}</div>
+      <div class="cc-apt">${esc(apt)}</div>
+      ${activeCats.length ? `<div class="cc-cats">${tags}${more}</div>` : ""}
+      <div class="cc-footer">
+        <div>
+          <div class="cc-total-label">Estimate</div>
+          <div class="cc-total">${fmt(gt)}</div>
+        </div>
+        <div class="cc-date">${date}</div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// MODALS
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function openNewClientModal() {
+  document.getElementById("m-date").value = new Date().toISOString().split("T")[0];
+  document.getElementById("modal-new").classList.add("open");
+  setTimeout(()=>document.getElementById("m-clientName").focus(),50);
+}
+function closeModal() {
+  document.getElementById("modal-new").classList.remove("open");
+  ["m-clientName","m-clientPhone","m-apartment","m-flat"].forEach(id=>document.getElementById(id).value="");
+}
+function createClient() {
+  const name = document.getElementById("m-clientName").value.trim();
+  const apt = document.getElementById("m-apartment").value.trim();
+  if(!name){toast("Please enter client name","⚠");return;}
+  const c = {
+    id:uid(),
+    created:new Date().toISOString(),
+    info:{
+      company:"", preparedBy:"", phone:"", email:"",
+      clientName:name,
+      clientPhone:document.getElementById("m-clientPhone").value.trim(),
+      apartment:apt,
+      flat:document.getElementById("m-flat").value.trim(),
+      date:document.getElementById("m-date").value,
+    },
+    items:newItems()
+  };
+  clients.unshift(c);
+  save();
+  closeModal();
+  openClient(c.id);
+}
+function askDelete(id,name) {
+  delId=id;
+  document.getElementById("del-name").textContent = name;
+  document.getElementById("modal-del").classList.add("open");
+}
+function closeDelModal() { document.getElementById("modal-del").classList.remove("open"); delId=null; }
+function confirmDelete() {
+  clients = clients.filter(c=>c.id!==delId);
+  save(); closeDelModal(); renderDash();
+  toast("Client deleted");
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// OPEN CLIENT / CALCULATOR
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function openClient(id) {
+  cid = id; atab = "info";
+  showScreen("screen-calc");
+  renderCalcHeader();
+  renderSidebar();
+  renderContent();
+}
+function goToDash() {
+  saveNow();
+  showScreen("screen-dash");
+  renderDash();
+}
+
+function renderCalcHeader() {
+  const c=gc(); if(!c) return;
+  document.getElementById("ch-name").textContent = c.info.clientName||"New Client";
+  const sub=[c.info.apartment,c.info.flat].filter(Boolean).join(" · ")||"Add property details in Info";
+  document.getElementById("ch-sub").textContent = sub;
+  document.getElementById("ch-total").textContent = fmt(grandTotal(c));
+}
+
+function renderSidebar() {
+  const c=gc(); if(!c) return;
+  let html = `<div class="sb-section-label">Project</div>`;
+  html += sbBtn("info","📋","Project Info");
+  html += `<div class="sb-divider"></div><div class="sb-section-label">Components</div>`;
+  CATS.forEach(cat=>{
+    const hasData = catActive(c,cat.id);
+    const ct = catTotal(c,cat.id);
+    const badge = ct>0 ? fmtShort(ct) : "";
+    html += sbBtn(cat.id, cat.icon, cat.label, badge, hasData);
+  });
+  html += `<div class="sb-divider"></div>`;
+  html += sbBtn("summary","📊","Summary");
+  document.getElementById("sidebar").innerHTML = html;
+}
+
+function sbBtn(id, icon, label, badge="", hasData=false) {
+  const ac = atab===id?" active":"";
+  const hd = hasData?" has-data":"";
+  return `<button id="sb-btn-${id}" class="sb-btn${ac}${hd}" onclick="switchTab('${id}')">
+    <span class="sb-icon">${icon}</span>
+    <span class="sb-label">${esc(label)}</span>
+    <span class="sb-badge">${esc(badge)}</span>
+  </button>`;
+}
+
+function switchTab(id) {
+  atab=id;
+  renderSidebar();
+  renderContent();
+}
+
+function renderContent() {
+  const c=gc(); if(!c) return;
+  const el=document.getElementById("main-content");
+  if(atab==="info") { el.innerHTML=renderInfo(c); return; }
+  if(atab==="summary") { el.innerHTML=renderSummary(c); return; }
+  const cat=CATS.find(x=>x.id===atab);
+  if(cat) el.innerHTML=renderCat(c,cat);
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// INFO TAB
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function renderInfo(c) {
+  const i=c.info;
+  return `<div class="info-grid">
+    <div class="info-card">
+      <h3>Company Details</h3>
+      ${fi("company","Company / Firm Name",i.company)}
+      ${fi("preparedBy","Prepared By",i.preparedBy)}
+      ${fi("phone","Company Phone",i.phone)}
+      ${fi("email","Company Email",i.email)}
+    </div>
+    <div class="info-card">
+      <h3>Client & Property</h3>
+      ${fi("clientName","Client Name",i.clientName)}
+      ${fi("clientPhone","Client Phone",i.clientPhone)}
+      ${fi("apartment","Apartment / Project Name",i.apartment)}
+      ${fi("flat","Flat / Unit Number",i.flat)}
+      ${fi("date","Date",i.date,"date")}
+    </div>
+  </div>`;
+}
+function fi(key,label,val,type="text") {
+  return `<div class="fi"><label>${label}</label>
+    <input type="${type}" value="${esca(val||"")}" oninput="upInfo('${key}',this.value)" /></div>`;
+}
+function upInfo(key,val) {
+  const c=gc(); if(!c) return;
+  c.info[key]=val;
+  renderCalcHeader();
+  autosave();
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// CATEGORY TAB
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function renderCat(c, cat) {
+  const rows=c.items[cat.id]||[];
+  const sub=catTotal(c,cat.id);
+  let thCols="";
+  if(cat.unit==="sqft") thCols=`<th style="width:80px;text-align:center">W (ft)</th><th style="width:80px;text-align:center">H (ft)</th><th style="width:65px;text-align:center">Nos</th><th style="width:70px;text-align:center">Sqft</th>`;
+  else thCols=`<th style="width:90px;text-align:center">${cat.unit==="nos"?"Nos":"Qty"}</th>`;
+
+  const rowsHtml = rows.map((row,idx)=>{
+    const amt=calcRow(row,cat.unit);
+    let cells="";
+    if(cat.unit==="sqft"){
+      const area=(parseFloat(row.w)||0)*(parseFloat(row.h)||0)*(parseFloat(row.qty)||0);
+      cells=`
+        <td><input class="ti num" type="number" value="${esca(row.w)}" placeholder="0" oninput="upRow('${cat.id}','${row.id}','w',this.value)"/></td>
+        <td><input class="ti num" type="number" value="${esca(row.h)}" placeholder="0" oninput="upRow('${cat.id}','${row.id}','h',this.value)"/></td>
+        <td><input class="ti num" type="number" value="${esca(row.qty)}" placeholder="1" oninput="upRow('${cat.id}','${row.id}','qty',this.value)"/></td>
+        <td class="area-cell" data-area="${row.id}">${area>0?area.toFixed(1):"—"}</td>`;
+    } else {
+      cells=`<td><input class="ti num" type="number" value="${esca(row.qty)}" placeholder="1" oninput="upRow('${cat.id}','${row.id}','qty',this.value)"/></td>`;
+    }
+    return `<tr>
+      <td><input class="ti desc" type="text" value="${esca(row.desc)}" placeholder="Enter description…" oninput="upRow('${cat.id}','${row.id}','desc',this.value)"/></td>
+      ${cells}
+      <td><input class="ti num" type="number" value="${esca(row.rate)}" placeholder="0" oninput="upRow('${cat.id}','${row.id}','rate',this.value)"/></td>
+      <td class="amt-cell" data-amt="${row.id}">${amt>0?fmt(amt):"—"}</td>
+      <td class="del-cell">${rows.length>1?`<button class="del-row-btn" onclick="delRow('${cat.id}','${row.id}')">✕</button>`:"&nbsp;"}</td>
+    </tr>`;
+  }).join("");
+
+  return `<div class="cat-title-row">
+    <h2>${cat.icon} ${cat.label}</h2>
+    <div class="cat-subtotal" id="cat-subtotal-${cat.id}">${fmt(sub)}</div>
+  </div>
+  <div class="tbl-card">
+    <table>
+      <thead><tr>
+        <th>Description</th>${thCols}
+        <th style="width:110px;text-align:center">Rate (₹/${cat.unit==="sqft"?"sqft":cat.unit==="nos"?"no":"lump"})</th>
+        <th style="width:120px;text-align:right">Amount</th>
+        <th style="width:32px"></th>
+      </tr></thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>
+    <div class="tbl-footer">
+      <button class="add-row-btn" onclick="addRow('${cat.id}')">＋ Add Row</button>
+      <span class="tbl-cat-total" id="cat-foot-${cat.id}">Total: ${fmt(sub)}</span>
+    </div>
+  </div>`;
+}
+
+function upRow(catId,rowId,field,val) {
+  const c=gc(); if(!c) return;
+  const row=c.items[catId].find(r=>r.id===rowId); if(!row) return;
+  row[field]=val;
+  // ── Surgical update: never touch the focused input, only update computed display cells ──
+  const cat=CATS.find(x=>x.id===catId);
+  const amt=calcRow(row,cat.unit);
+  // Update amount cell for this row
+  const amtEl=document.querySelector(`[data-amt="${rowId}"]`);
+  if(amtEl) amtEl.textContent = amt>0 ? fmt(amt) : "—";
+  // Update sqft cell if sqft row
+  if(cat.unit==="sqft"){
+    const areaEl=document.querySelector(`[data-area="${rowId}"]`);
+    if(areaEl){
+      const area=(parseFloat(row.w)||0)*(parseFloat(row.h)||0)*(parseFloat(row.qty)||0);
+      areaEl.textContent = area>0 ? area.toFixed(1) : "—";
+    }
+  }
+  // Update category subtotal
+  const sub=catTotal(c,catId);
+  const subEl=document.getElementById("cat-subtotal-"+catId);
+  if(subEl) subEl.textContent=fmt(sub);
+  const subFootEl=document.getElementById("cat-foot-"+catId);
+  if(subFootEl) subFootEl.textContent="Total: "+fmt(sub);
+  // Update grand total in header
+  document.getElementById("ch-total").textContent=fmt(grandTotal(c));
+  // Update sidebar badge for this cat (no re-render, just text+class)
+  const sbEl=document.getElementById("sb-btn-"+catId);
+  if(sbEl){
+    const badge=sbEl.querySelector(".sb-badge");
+    if(badge){ badge.textContent=sub>0?fmtShort(sub):""; }
+    if(sub>0||catActive(c,catId)) sbEl.classList.add("has-data");
+    else sbEl.classList.remove("has-data");
+  }
+  autosave();
+}
+function addRow(catId) {
+  const c=gc(); if(!c) return;
+  c.items[catId].push(newRow());
+  save(); renderContent();
+}
+function delRow(catId, rowId) {
+  const c=gc(); if(!c) return;
+  c.items[catId]=c.items[catId].filter(r=>r.id!==rowId);
+  save(); renderContent(); renderSidebar();
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// SUMMARY TAB
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function renderSummary(c) {
+  const active = CATS.filter(cat=>catActive(c,cat.id));
+  const gt = grandTotal(c);
+  if(!active.length) return `<div class="empty-summary"><h3>No data yet</h3><p>Fill in category details and they'll appear here</p></div>`;
+  const rows = active.map(cat=>{
+    const t=catTotal(c,cat.id);
+    const count=c.items[cat.id].filter(rowFilled).length;
+    return `<div class="sum-row" onclick="switchTab('${cat.id}')">
+      <div class="sr-name">${cat.icon} ${cat.label}</div>
+      <div class="sr-count">${count} item${count!==1?"s":""}</div>
+      <div class="sr-amt">${t>0?fmt(t):"—"}</div>
+    </div>`;
+  }).join("");
+  return `<div class="summary-wrap">
+    <div class="summary-header">
+      <h2>Budget Summary</h2>
+      <p>Only filled components are shown. Click any row to edit.</p>
+    </div>
+    <div class="summary-card">
+      <div class="sum-row header-row"><div>Category</div><div>Items</div><div style="text-align:right">Total</div></div>
+      ${rows}
+      <div class="sum-row grand-row">
+        <div class="sr-name" style="grid-column:1/3">GRAND TOTAL</div>
+        <div class="sr-amt">${fmt(gt)}</div>
+      </div>
+    </div>
+    <button class="btn btn-gold" style="width:100%;padding:16px;font-size:13px;justify-content:center;letter-spacing:2px" onclick="downloadPDF()">⬇ DOWNLOAD PDF ESTIMATE</button>
+  </div>`;
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// SAVE / AUTOSAVE
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function autosave() {
+  document.getElementById("save-text").textContent = "Saving…";
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(()=>{ save(); document.getElementById("save-text").textContent = "Saved"; },800);
+}
+function saveNow() { save(); toast("Saved ✓"); }
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// EXPORT / IMPORT
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function exportAll() {
+  const blob = new Blob([JSON.stringify(clients,null,2)],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="interior-budgets-backup.json";
+  a.click(); toast("Exported all clients");
+}
+function importAll(e) {
+  const file=e.target.files[0]; if(!file) return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    try {
+      const data=JSON.parse(ev.target.result);
+      if(!Array.isArray(data)) throw new Error();
+      // merge by id
+      data.forEach(nc=>{
+        if(!clients.find(c=>c.id===nc.id)) clients.unshift(nc);
+      });
+      save(); renderDash(); toast(`Imported ${data.length} client(s)`);
+    } catch { toast("Invalid backup file ⚠","⚠"); }
+  };
+  r.readAsText(file);
+  e.target.value="";
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// PDF GENERATION
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function quickPDF(id) {
+  const prev=cid; cid=id;
+  downloadPDF();
+  cid=prev;
+}
+
+function downloadPDF() {
+  const c=gc(); if(!c) return;
+  const activeCats=CATS.filter(cat=>catActive(c,cat.id));
+  const gt=grandTotal(c);
+  const i=c.info;
+
+  const catBlocks=activeCats.map(cat=>{
+    const filledRows=c.items[cat.id].filter(rowFilled);
+    let th="";
+    if(cat.unit==="sqft") th=`<th>W×H (ft)</th><th>Nos</th><th>Sqft</th>`;
+    else th=`<th>${cat.unit==="nos"?"Nos":"Qty"}</th>`;
+    const rows=filledRows.map(row=>{
+      const amt=calcRow(row,cat.unit);
+      let cells="";
+      if(cat.unit==="sqft"){
+        const a=(parseFloat(row.w)||0)*(parseFloat(row.h)||0)*(parseFloat(row.qty)||1);
+        cells=`<td style="text-align:center">${row.w&&row.h?row.w+"×"+row.h:"—"}</td><td style="text-align:center">${row.qty||1}</td><td style="text-align:center">${a>0?a.toFixed(1):"—"}</td>`;
+      } else cells=`<td style="text-align:center">${row.qty||1}</td>`;
+      return `<tr><td>${esc(row.desc)||"—"}</td>${cells}<td style="text-align:center">₹${row.rate||0}</td><td style="text-align:right;font-weight:600">₹${amt.toLocaleString("en-IN",{minimumFractionDigits:2})}</td></tr>`;
+    }).join("");
+    const ct=catTotal(c,cat.id);
+    return `<div class="cb"><div class="cbh"><span>${cat.icon} ${cat.label}</span><span>₹${ct.toLocaleString("en-IN",{minimumFractionDigits:2})}</span></div>
+    <table><thead><tr><th>Description</th>${th}<th style="text-align:center">Rate</th><th style="text-align:right">Amount</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  }).join("");
+
+  const summaryRows=activeCats.map(cat=>`<tr><td>${cat.icon} ${cat.label}</td><td style="text-align:right;font-weight:600">₹${catTotal(c,cat.id).toLocaleString("en-IN",{minimumFractionDigits:2})}</td></tr>`).join("");
+
+  const html=`<!DOCTYPE html><html><head><meta charset="UTF-8"/>
+<title>Budget Estimate – ${esc(i.clientName||"Client")}</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Outfit',sans-serif;color:#1a1a2e;background:#fff;font-size:11px}
+.wrap{max-width:900px;margin:auto;padding:32px 36px}
+.hdr{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #c9a84c;padding-bottom:20px;margin-bottom:22px}
+.co{font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:700;color:#1a1a2e;letter-spacing:1px}
+.co-tag{font-size:9px;color:#bbb;letter-spacing:4px;text-transform:uppercase;margin-top:2px}
+.co-meta{margin-top:8px;font-size:10px;color:#666;line-height:1.9}
+.hdr-r{text-align:right;font-size:10px;color:#666;line-height:1.9}
+.badge{background:#c9a84c;color:#fff;font-size:9px;padding:3px 8px;border-radius:3px;display:inline-block;letter-spacing:1px;font-weight:600;margin-bottom:6px}
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:16px;background:#f9f7f1;border:1px solid #ece5d0;border-radius:6px;padding:16px 20px;margin-bottom:22px}
+.ms h4{font-family:'Cormorant Garamond',serif;font-size:11px;font-weight:600;color:#c9a84c;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:9px}
+.mr{display:flex;gap:6px;margin-bottom:5px;font-size:10px}
+.ml{color:#aaa;min-width:90px}.mv{color:#1a1a2e;font-weight:500}
+.dtitle{font-family:'Cormorant Garamond',serif;font-size:20px;text-align:center;margin-bottom:4px;color:#1a1a2e}
+.dsub{text-align:center;font-size:9px;color:#ccc;letter-spacing:4px;text-transform:uppercase;margin-bottom:22px}
+.cb{margin-bottom:18px;break-inside:avoid;page-break-inside:avoid}
+.cbh{display:flex;justify-content:space-between;background:#1a1a2e;color:#fff;padding:9px 13px;border-radius:5px 5px 0 0;font-family:'Cormorant Garamond',serif;font-size:12px;font-weight:600}
+.cbh span:last-child{color:#c9a84c}
+table{width:100%;border-collapse:collapse}
+th{background:#f5f0e8;font-size:9px;font-weight:600;color:#777;text-transform:uppercase;letter-spacing:.5px;padding:7px 9px;text-align:left}
+td{padding:5px 9px;font-size:10px;border-bottom:1px solid #f0ece0}
+tr:nth-child(even) td{background:#fdfcf8}
+.sumtbl{margin-top:22px;break-inside:avoid}
+.sumtbl td{padding:7px 13px;font-size:11px}
+.gtr td{background:#1a1a2e;color:#c9a84c;font-family:'Cormorant Garamond',serif;font-size:16px;font-weight:700;padding:12px 13px}
+.footer{margin-top:28px;padding-top:14px;border-top:1px solid #ece5d0;display:flex;justify-content:space-between;font-size:9px;color:#ccc}
+.note{margin-top:12px;font-size:9px;color:#bbb;font-style:italic}
+@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style></head><body><div class="wrap">
+<div class="hdr">
+  <div>
+    <div class="co">${esc(i.company||"INTERIOR DESIGN CO.")}</div>
+    <div class="co-tag">Professional Interior Solutions</div>
+    <div class="co-meta">
+      ${i.preparedBy?`Prepared by: <strong>${esc(i.preparedBy)}</strong><br/>`:""}
+      ${i.phone?`📞 ${esc(i.phone)}<br/>`:""}
+      ${i.email?`✉ ${esc(i.email)}`:""}
+    </div>
+  </div>
+  <div class="hdr-r">
+    <div class="badge">BUDGET ESTIMATE</div>
+    <div>Date: ${i.date||"—"}</div>
+    <div>Ref: ${c.id.slice(-6).toUpperCase()}</div>
+  </div>
+</div>
+<div class="meta">
+  <div class="ms"><h4>Client Details</h4>
+    <div class="mr"><span class="ml">Name</span><span class="mv">${esc(i.clientName||"—")}</span></div>
+    <div class="mr"><span class="ml">Phone</span><span class="mv">${esc(i.clientPhone||"—")}</span></div>
+  </div>
+  <div class="ms"><h4>Property</h4>
+    <div class="mr"><span class="ml">Apartment</span><span class="mv">${esc(i.apartment||"—")}</span></div>
+    <div class="mr"><span class="ml">Flat No.</span><span class="mv">${esc(i.flat||"—")}</span></div>
+  </div>
+</div>
+<div class="dtitle">Interior Budget Estimate</div>
+<div class="dsub">Detailed Cost Breakdown</div>
+${catBlocks}
+<table class="sumtbl"><thead><tr><th>Component</th><th style="text-align:right">Amount</th></tr></thead>
+<tbody>${summaryRows}<tr class="gtr"><td>GRAND TOTAL</td><td style="text-align:right">₹${gt.toLocaleString("en-IN",{minimumFractionDigits:2})}</td></tr></tbody></table>
+<div class="note">* This is a preliminary estimate. Final amounts may vary based on material selection, site conditions, and scope changes.</div>
+<div class="footer"><span>${esc(i.company||"")}</span><span>Generated ${new Date().toLocaleDateString("en-IN",{day:"2-digit",month:"long",year:"numeric"})}</span></div>
+</div><script>window.onload=function(){window.print()}<\/script></body></html>`;
+
+  const w=window.open("","_blank");
+  w.document.write(html);
+  w.document.close();
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// HELPERS
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function esc(s){ return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function esca(s){ return String(s||"").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
+
+let toastTimer;
+function toast(msg, icon="✓") {
+  const el=document.getElementById("toast");
+  el.innerHTML=`<span>${icon}</span><span>${msg}</span>`;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.classList.remove("show"),2400);
+}
+
+// keyboard shortcut
+document.addEventListener("keydown",e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key==="s"){e.preventDefault();if(cid) saveNow();}
+});
+// close modal on overlay click
+document.getElementById("modal-new").addEventListener("click",function(e){if(e.target===this)closeModal();});
+document.getElementById("modal-del").addEventListener("click",function(e){if(e.target===this)closeDelModal();});
+// enter key in modal
+document.getElementById("modal-new").addEventListener("keydown",e=>{if(e.key==="Enter")createClient();});
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// INIT
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+load();
+renderDash();
+</script>
+</body>
+</html>
